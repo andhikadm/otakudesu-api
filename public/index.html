@@ -366,7 +366,15 @@ const ENDPOINTS = [
     params: [
       { name: "page", type: "query", required: false, desc: "Nomor halaman (default: 1, integer positif)" }
     ],
-    responseType: `{ ok: true, data: AnimeCard[], page: number }`
+    responseType: `{
+  ok: true,
+  data: AnimeCard[],
+  pagination: {
+    current_page: number,
+    has_next: boolean,
+    total_pages: number | null
+  }
+}`
   },
   {
     id: "completed",
@@ -377,7 +385,15 @@ const ENDPOINTS = [
     params: [
       { name: "page", type: "query", required: false, desc: "Nomor halaman (default: 1, integer positif)" }
     ],
-    responseType: `{ ok: true, data: AnimeCard[], page: number }`
+    responseType: `{
+  ok: true,
+  data: AnimeCard[],
+  pagination: {
+    current_page: number,
+    has_next: boolean,
+    total_pages: number | null
+  }
+}`
   },
   {
     id: "anime-list",
@@ -396,6 +412,26 @@ const ENDPOINTS = [
     info: "Mengambil semua genre yang tersedia.",
     params: [],
     responseType: `{ ok: true, data: LinkItem[] }`
+  },
+  {
+    id: "genre-anime",
+    method: "GET",
+    path: "/api/genres/:slug",
+    desc: "Daftar anime berdasarkan genre",
+    info: "Mengambil list anime berdasarkan genre slug dengan pagination.",
+    params: [
+      { name: "slug", type: "path", required: true, desc: "Slug genre (cth: action)" },
+      { name: "page", type: "query", required: false, desc: "Nomor halaman (default: 1, integer positif)" }
+    ],
+    responseType: `{
+  ok: true,
+  data: AnimeCard[],
+  pagination: {
+    current_page: number,
+    has_next: boolean,
+    total_pages: number | null
+  }
+}`
   },
   {
     id: "schedule",

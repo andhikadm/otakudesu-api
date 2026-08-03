@@ -17,7 +17,7 @@ import {
 import { pagedPath } from "../lib/url.js";
 import { parseAnimeDetail, parseBatchDetail, parseCompleteDownloads, parseEpisodeDetail } from "../scrapers/detail.js";
 import { parseHome } from "../scrapers/home.js";
-import { parseAnimeList, parseGenres, parseListPage, parseSchedule } from "../scrapers/list.js";
+import { parseAnimeList, parseGenres, parseListPage, parsePagedListPage, parseSchedule } from "../scrapers/list.js";
 import { parseSearch } from "../scrapers/search.js";
 
 export const router = Router();
@@ -35,6 +35,7 @@ const endpoints = [
   "GET /api/schedule",
   "GET /api/ongoing?page=1",
   "GET /api/genres",
+  "GET /api/genres/:slug?page=1",
   "GET /api/completed?page=1",
 ];
 
@@ -160,9 +161,9 @@ router.get("/api/ongoing", asyncHandler(async (request, response) => {
   }
 
   const html = await fetchHtml(pagedPath("/ongoing-anime/", page));
-  const data = parseListPage(html);
-  logParseIssues("ongoing", assessCardListParse("ongoing", data));
-  response.json({ ok: true, data, page });
+  const { cards, pagination } = parsePagedListPage(html, page);
+  logParseIssues("ongoing", assessCardListParse("ongoing", cards));
+  response.json({ ok: true, data: cards, pagination });
 }));
 
 router.get("/api/completed", asyncHandler(async (request, response) => {
@@ -173,9 +174,9 @@ router.get("/api/completed", asyncHandler(async (request, response) => {
   }
 
   const html = await fetchHtml(pagedPath("/complete-anime/", page));
-  const data = parseListPage(html);
-  logParseIssues("completed", assessCardListParse("completed", data));
-  response.json({ ok: true, data, page });
+  const { cards, pagination } = parsePagedListPage(html, page);
+  logParseIssues("completed", assessCardListParse("completed", cards));
+  response.json({ ok: true, data: cards, pagination });
 }));
 
 router.get("/api/anime-list", asyncHandler(async (_request, response) => {
@@ -190,6 +191,26 @@ router.get("/api/genres", asyncHandler(async (_request, response) => {
   const data = parseGenres(html);
   logParseIssues("genres", assessLinkListParse("genres", data));
   response.json({ ok: true, data });
+}));
+
+router.get("/api/genres/:slug", asyncHandler(async (request, response) => {
+  const slug = slugFromRequest(request, response);
+
+  if (!slug) {
+    return;
+  }
+
+  const page = pageFromQuery(request, response);
+
+  if (page === null) {
+    return;
+  }
+
+  const path = pagedPath(`/genres/${slug}/`, page);
+  const html = await fetchHtml(path);
+  const { cards, pagination } = parsePagedListPage(html, page);
+  logParseIssues(`genres.${slug}`, assessCardListParse(`genres.${slug}`, cards));
+  response.json({ ok: true, data: cards, pagination });
 }));
 
 router.get("/api/schedule", asyncHandler(async (_request, response) => {

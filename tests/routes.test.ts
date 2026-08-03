@@ -147,4 +147,63 @@ describe("routes", () => {
     expect(result.status).toBe(400);
     expect(result.body).toEqual({ ok: false, error: "Invalid page parameter" });
   });
+
+  it("returns ongoing anime list with pagination info", async () => {
+    const mockHtml = `
+      <div class="venz"><ul><li><a href="/anime/ongoing-1/"><h2>Ongoing 1</h2></a></li></ul></div>
+      <div class="pagination"><span class="page-numbers current">1</span><a class="next" href="/page/2/">»</a></div>
+    `;
+    vi.spyOn(http, "fetchHtml").mockResolvedValue(mockHtml);
+
+    const result = await request("/api/ongoing?page=1");
+
+    expect(result.status).toBe(200);
+    expect(result.body.ok).toBe(true);
+    expect(result.body.data).toHaveLength(1);
+    expect(result.body.data[0].title).toBe("Ongoing 1");
+    expect(result.body.pagination).toEqual({
+      current_page: 1,
+      has_next: true,
+      total_pages: 2,
+    });
+  });
+
+  it("returns completed anime list with pagination info", async () => {
+    const mockHtml = `
+      <div class="venz"><ul><li><a href="/anime/completed-1/"><h2>Completed 1</h2></a></li></ul></div>
+      <div class="wp-pagenavi"><span class="pages">Page 2 of 5</span><span class="current">2</span><a class="next" href="/page/3/">»</a></div>
+    `;
+    vi.spyOn(http, "fetchHtml").mockResolvedValue(mockHtml);
+
+    const result = await request("/api/completed?page=2");
+
+    expect(result.status).toBe(200);
+    expect(result.body.ok).toBe(true);
+    expect(result.body.data).toHaveLength(1);
+    expect(result.body.pagination).toEqual({
+      current_page: 2,
+      has_next: true,
+      total_pages: 5,
+    });
+  });
+
+  it("returns anime list by genre with pagination info", async () => {
+    const mockHtml = `
+      <div class="venz"><ul><li><a href="/anime/genre-1/"><h2>Genre Anime 1</h2></a></li></ul></div>
+      <div class="pagination"><span class="page-numbers current">1</span></div>
+    `;
+    vi.spyOn(http, "fetchHtml").mockResolvedValue(mockHtml);
+
+    const result = await request("/api/genres/action?page=1");
+
+    expect(result.status).toBe(200);
+    expect(result.body.ok).toBe(true);
+    expect(result.body.data).toHaveLength(1);
+    expect(result.body.data[0].title).toBe("Genre Anime 1");
+    expect(result.body.pagination).toEqual({
+      current_page: 1,
+      has_next: false,
+      total_pages: null,
+    });
+  });
 });

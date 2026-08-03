@@ -1,11 +1,57 @@
 import { describe, expect, it } from "vitest";
 import { assessHomeParse } from "../src/lib/parseHealth.js";
 import { parseHome } from "../src/scrapers/home.js";
-import { parseAnimeList, parseGenres, parseSchedule } from "../src/scrapers/list.js";
+import { parseAnimeList, parseGenres, parseSchedule, parsePagedListPage } from "../src/scrapers/list.js";
 import { parseSearch } from "../src/scrapers/search.js";
 import { loadFixture } from "./fixtures/loadFixture.js";
 
 describe("parsers", () => {
+  it("parses paged list page with pagination info", () => {
+    const listHtml = `
+      <div class="venz">
+        <ul>
+          <li><a href="/anime/foo/"><h2>Foo</h2></a></li>
+        </ul>
+      </div>
+      <div class="pagination">
+        <span class="page-numbers current">1</span>
+        <a class="page-numbers" href="/page/2/">2</a>
+        <a class="next page-numbers" href="/page/2/">»</a>
+      </div>
+    `;
+    const result = parsePagedListPage(listHtml, 1);
+    expect(result.cards).toHaveLength(1);
+    expect(result.cards[0].title).toBe("Foo");
+    expect(result.pagination).toEqual({
+      current_page: 1,
+      has_next: true,
+      total_pages: 2,
+    });
+  });
+
+  it("parses paged list page with wp-pagenavi text", () => {
+    const listHtml = `
+      <div class="venz">
+        <ul>
+          <li><a href="/anime/bar/"><h2>Bar</h2></a></li>
+        </ul>
+      </div>
+      <div class="wp-pagenavi">
+        <span class="pages">Page 2 of 10</span>
+        <span class="current">2</span>
+        <a class="page" href="/page/3/">3</a>
+        <a class="next" href="/page/3/">»</a>
+      </div>
+    `;
+    const result = parsePagedListPage(listHtml, 2);
+    expect(result.cards).toHaveLength(1);
+    expect(result.pagination).toEqual({
+      current_page: 2,
+      has_next: true,
+      total_pages: 10,
+    });
+  });
+
   it("parses homepage ongoing and completed sections", () => {
     const data = parseHome(loadFixture("home.html"));
 

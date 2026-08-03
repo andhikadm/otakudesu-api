@@ -120,3 +120,9 @@ export interface CompleteDownloadsDetail {
   episodes: CompleteDownloadEpisode[];
   batch: DownloadQuality[];
 }
+
+export interface Pagination {
+  current_page: number;
+  has_next: boolean;
+  total_pages: number | null;
+}
