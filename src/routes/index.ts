@@ -2,8 +2,20 @@ import { Router, type Request, type Response } from "express";
 import { SEARCH_QUERY_MAX_LENGTH } from "../config.js";
 import { fetchHtml, FetchHtmlError } from "../lib/http.js";
 import { logger } from "../lib/logger.js";
+import {
+  assessAnimeDetailParse,
+  assessBatchDetailParse,
+  assessCardListParse,
+  assessCompleteDownloadsParse,
+  assessEpisodeDetailParse,
+  assessHomeParse,
+  assessLinkListParse,
+  assessScheduleParse,
+  logParseIssues,
+  type ParseHealthReport,
+} from "../lib/parseHealth.js";
 import { pagedPath } from "../lib/url.js";
-import { parseBatchDetail, parseCompleteDownloads, parseAnimeDetail, parseEpisodeDetail } from "../scrapers/detail.js";
+import { parseAnimeDetail, parseBatchDetail, parseCompleteDownloads, parseEpisodeDetail } from "../scrapers/detail.js";
 import { parseHome } from "../scrapers/home.js";
 import { parseAnimeList, parseGenres, parseListPage, parseSchedule } from "../scrapers/list.js";
 import { parseSearch } from "../scrapers/search.js";
@@ -12,6 +24,7 @@ export const router = Router();
 
 const endpoints = [
   "GET /health",
+  "GET /health/deep",
   "GET /api/latest",
   "GET /api/search?q=keyword",
   "GET /api/anime/:slug",
@@ -25,7 +38,7 @@ const endpoints = [
   "GET /api/completed?page=1",
 ];
 
-router.get("/", (_request, response) => {
+router.get("/api", (_request, response) => {
   response.json({
     ok: true,
     data: {
@@ -40,9 +53,35 @@ router.get("/health", (_request, response) => {
   response.json({ ok: true, data: { status: "up" } });
 });
 
+router.get("/health/deep", asyncHandler(async (_request, response) => {
+  const html = await fetchHtml("/");
+  const data = parseHome(html);
+  const report = assessHomeParse(data);
+
+  logParseIssues("health.deep", report);
+
+  const status = report.ok ? 200 : 503;
+
+  response.status(status).json({
+    ok: report.ok,
+    data: {
+      status: report.ok ? "up" : "degraded",
+      upstream: "reachable",
+      parse: report,
+      sample: {
+        ongoing_count: data.ongoing_anime.length,
+        complete_count: data.complete_anime.length,
+      },
+    },
+    ...(report.ok ? {} : { error: "Upstream HTML parse degraded" }),
+  });
+}));
+
 router.get("/api/latest", asyncHandler(async (_request, response) => {
   const html = await fetchHtml("/");
-  response.json({ ok: true, data: parseHome(html) });
+  const data = parseHome(html);
+  logParseIssues("home", assessHomeParse(data));
+  response.json({ ok: true, data });
 }));
 
 router.get("/api/search", asyncHandler(async (request, response) => {
@@ -53,6 +92,7 @@ router.get("/api/search", asyncHandler(async (request, response) => {
   }
 
   const html = await fetchHtml(`/?s=${encodeURIComponent(query)}&post_type=anime`);
+  // Empty results are valid for unknown keywords; do not warn.
   response.json({ ok: true, data: parseSearch(html), query });
 }));
 
@@ -65,7 +105,9 @@ router.get("/api/anime/:slug", asyncHandler(async (request, response) => {
 
   const path = `/anime/${slug}/`;
   const html = await fetchHtml(path);
-  response.json({ ok: true, data: parseAnimeDetail(html, path) });
+  const data = parseAnimeDetail(html, path);
+  logParseIssues("anime.detail", assessAnimeDetailParse(data));
+  response.json({ ok: true, data });
 }));
 
 router.get("/api/episode/:slug", asyncHandler(async (request, response) => {
@@ -77,7 +119,9 @@ router.get("/api/episode/:slug", asyncHandler(async (request, response) => {
 
   const path = `/episode/${slug}/`;
   const html = await fetchHtml(path);
-  response.json({ ok: true, data: parseEpisodeDetail(html, path) });
+  const data = parseEpisodeDetail(html, path);
+  logParseIssues("episode.detail", assessEpisodeDetailParse(data));
+  response.json({ ok: true, data });
 }));
 
 router.get("/api/batch/:slug", asyncHandler(async (request, response) => {
@@ -89,7 +133,9 @@ router.get("/api/batch/:slug", asyncHandler(async (request, response) => {
 
   const path = `/batch/${slug}/`;
   const html = await fetchHtml(path);
-  response.json({ ok: true, data: parseBatchDetail(html, path) });
+  const data = parseBatchDetail(html, path);
+  logParseIssues("batch.detail", assessBatchDetailParse(data));
+  response.json({ ok: true, data });
 }));
 
 router.get("/api/complete-downloads/:slug", asyncHandler(async (request, response) => {
@@ -101,7 +147,9 @@ router.get("/api/complete-downloads/:slug", asyncHandler(async (request, respons
 
   const path = `/lengkap/${slug}/`;
   const html = await fetchHtml(path);
-  response.json({ ok: true, data: parseCompleteDownloads(html, path) });
+  const data = parseCompleteDownloads(html, path);
+  logParseIssues("complete.downloads", assessCompleteDownloadsParse(data));
+  response.json({ ok: true, data });
 }));
 
 router.get("/api/ongoing", asyncHandler(async (request, response) => {
@@ -112,7 +160,9 @@ router.get("/api/ongoing", asyncHandler(async (request, response) => {
   }
 
   const html = await fetchHtml(pagedPath("/ongoing-anime/", page));
-  response.json({ ok: true, data: parseListPage(html), page });
+  const data = parseListPage(html);
+  logParseIssues("ongoing", assessCardListParse("ongoing", data));
+  response.json({ ok: true, data, page });
 }));
 
 router.get("/api/completed", asyncHandler(async (request, response) => {
@@ -123,22 +173,30 @@ router.get("/api/completed", asyncHandler(async (request, response) => {
   }
 
   const html = await fetchHtml(pagedPath("/complete-anime/", page));
-  response.json({ ok: true, data: parseListPage(html), page });
+  const data = parseListPage(html);
+  logParseIssues("completed", assessCardListParse("completed", data));
+  response.json({ ok: true, data, page });
 }));
 
 router.get("/api/anime-list", asyncHandler(async (_request, response) => {
   const html = await fetchHtml("/anime-list/");
-  response.json({ ok: true, data: parseAnimeList(html) });
+  const data = parseAnimeList(html);
+  logParseIssues("anime-list", assessLinkListParse("anime-list", data));
+  response.json({ ok: true, data });
 }));
 
 router.get("/api/genres", asyncHandler(async (_request, response) => {
   const html = await fetchHtml("/genre-list/");
-  response.json({ ok: true, data: parseGenres(html) });
+  const data = parseGenres(html);
+  logParseIssues("genres", assessLinkListParse("genres", data));
+  response.json({ ok: true, data });
 }));
 
 router.get("/api/schedule", asyncHandler(async (_request, response) => {
   const html = await fetchHtml("/jadwal-rilis/");
-  response.json({ ok: true, data: parseSchedule(html) });
+  const data = parseSchedule(html);
+  logParseIssues("schedule", assessScheduleParse(data));
+  response.json({ ok: true, data });
 }));
 
 router.use((_request, response) => {

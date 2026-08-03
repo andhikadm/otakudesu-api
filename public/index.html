@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Otakudesu API — Documentation</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232734;
+    --border: #2e3345;
+    --text: #e1e4ed;
+    --text2: #8b90a0;
+    --accent: #6c8cff;
+    --accent2: #4f6fe0;
+    --green: #3dd68c;
+    --red: #f45866;
+    --orange: #f0a050;
+    --radius: 8px;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+  header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; }
+  header h1 span { color: var(--accent); }
+  header p { color: var(--text2); font-size: 0.95rem; max-width: 500px; margin: 0 auto; }
+
+  /* Base URL */
+  .base-url {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .base-url label { color: var(--text2); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .base-url input {
+    flex: 1;
+    min-width: 200px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    outline: none;
+  }
+  .base-url input:focus { border-color: var(--accent); }
+
+  /* Nav */
+  nav {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 2rem;
+  }
+  nav h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); margin-bottom: 0.75rem; }
+  .nav-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .nav-grid a {
+    background: var(--surface2);
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-family: var(--mono);
+    padding: 0.35rem 0.7rem;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    transition: border-color 0.15s;
+  }
+  .nav-grid a:hover { border-color: var(--accent); }
+
+  /* Endpoint card */
+  .endpoint {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .endpoint-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid transparent;
+    transition: background 0.15s;
+  }
+  .endpoint-header:hover { background: var(--surface2); }
+  .endpoint.open .endpoint-header { border-bottom-color: var(--border); }
+  .method {
+    background: var(--accent2);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+  .endpoint-path {
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+  .endpoint-desc {
+    color: var(--text2);
+    font-size: 0.82rem;
+    margin-left: auto;
+  }
+  .chevron {
+    color: var(--text2);
+    transition: transform 0.2s;
+    font-size: 0.8rem;
+    margin-left: 0.5rem;
+  }
+  .endpoint.open .chevron { transform: rotate(90deg); }
+  .endpoint-body { display: none; padding: 1.25rem; }
+  .endpoint.open .endpoint-body { display: block; }
+
+  /* Description block */
+  .info { color: var(--text2); font-size: 0.88rem; margin-bottom: 1rem; }
+
+  /* Params */
+  .params-table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: 0.85rem; }
+  .params-table th {
+    text-align: left;
+    color: var(--text2);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .params-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+  .params-table code { font-family: var(--mono); color: var(--accent); font-size: 0.84rem; }
+  .required { color: var(--red); font-size: 0.75rem; font-weight: 600; }
+  .optional { color: var(--text2); font-size: 0.75rem; }
+
+  /* Trial form */
+  .trial { background: var(--surface2); border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+  .trial h4 { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.75rem; }
+  .trial-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.5rem; }
+  .trial-row label { font-size: 0.82rem; color: var(--text2); min-width: 60px; }
+  .trial-row input {
+    flex: 1;
+    min-width: 120px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 5px;
+    outline: none;
+  }
+  .trial-row input:focus { border-color: var(--accent); }
+  .btn-send {
+    background: var(--accent2);
+    color: #fff;
+    border: none;
+    padding: 0.5rem 1.25rem;
+    border-radius: 5px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-top: 0.25rem;
+  }
+  .btn-send:hover { background: var(--accent); }
+  .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Response */
+  .response { margin-top: 1rem; }
+  .response-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.82rem;
+  }
+  .status-badge {
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 0.78rem;
+    font-family: var(--mono);
+  }
+  .status-2xx { background: rgba(61,214,140,0.15); color: var(--green); }
+  .status-4xx { background: rgba(240,160,80,0.15); color: var(--orange); }
+  .status-5xx { background: rgba(244,88,102,0.15); color: var(--red); }
+  .response-time { color: var(--text2); font-family: var(--mono); }
+  .response-body {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 500px;
+    overflow-y: auto;
+    color: var(--text);
+  }
+
+  /* Response types */
+  .response-type {
+    margin-top: 1rem;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+  }
+  .response-type h4 { font-size: 0.8rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem; }
+  .type-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text2);
+    overflow-x: auto;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 2rem 0;
+    color: var(--text2);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    .container { padding: 1rem; }
+    header h1 { font-size: 1.5rem; }
+    .endpoint-desc { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Otakudesu <span>API</span></h1>
+    <p>Read-only API wrapper untuk otakudesu.blog. Dokumentasi lengkap + playground interaktif.</p>
+  </header>
+
+  <div class="base-url">
+    <label>Base URL</label>
+    <input type="text" id="baseUrl" value="">
+  </div>
+
+  <nav>
+    <h3>Endpoints</h3>
+    <div class="nav-grid" id="navGrid"></div>
+  </nav>
+
+  <div id="endpoints"></div>
+
+  <footer>
+    otakudesu-api v0.1.0 &mdash; <a href="https://github.com" target="_blank">GitHub</a>
+  </footer>
+</div>
+
+<script>
+const ENDPOINTS = [
+  {
+    id: "health",
+    method: "GET",
+    path: "/health",
+    desc: "Health check ringan",
+    info: "Liveness check tanpa request ke upstream. Selalu return 200 jika server hidup.",
+    params: [],
+    responseType: '{ ok: true, data: { status: "up" } }'
+  },
+  {
+    id: "health-deep",
+    method: "GET",
+    path: "/health/deep",
+    desc: "Deep health check",
+    info: "Scrape homepage upstream dan assess hasil parse. 200 = healthy, 503 = parse degraded.",
+    params: [],
+    responseType: `{
+  ok: boolean,
+  data: {
+    status: "up" | "degraded",
+    upstream: "reachable",
+    parse: { ok: boolean, issues: string[] },
+    sample: { ongoing_count: number, complete_count: number }
+  }
+}`
+  },
+  {
+    id: "latest",
+    method: "GET",
+    path: "/api/latest",
+    desc: "Anime terbaru dari homepage",
+    info: "Mengambil ongoing + completed anime dari homepage Otakudesu.",
+    params: [],
+    responseType: `{
+  ok: true,
+  data: {
+    ongoing_anime: AnimeCard[],
+    complete_anime: AnimeCard[]
+  }
+}`
+  },
+  {
+    id: "search",
+    method: "GET",
+    path: "/api/search",
+    desc: "Cari anime",
+    info: "Mencari series anime. Hasil episode otomatis difilter (post_type=anime).",
+    params: [
+      { name: "q", type: "query", required: true, desc: "Keyword pencarian (maks 100 karakter)" }
+    ],
+    responseType: `{
+  ok: true,
+  data: SearchResult[],
+  query: string
+}`
+  },
+  {
+    id: "ongoing",
+    method: "GET",
+    path: "/api/ongoing",
+    desc: "Daftar ongoing anime",
+    info: "Daftar anime ongoing dengan pagination.",
+    params: [
+      { name: "page", type: "query", required: false, desc: "Nomor halaman (default: 1, integer positif)" }
+    ],
+    responseType: `{ ok: true, data: AnimeCard[], page: number }`
+  },
+  {
+    id: "completed",
+    method: "GET",
+    path: "/api/completed",
+    desc: "Daftar completed anime",
+    info: "Daftar anime completed dengan pagination.",
+    params: [
+      { name: "page", type: "query", required: false, desc: "Nomor halaman (default: 1, integer positif)" }
+    ],
+    responseType: `{ ok: true, data: AnimeCard[], page: number }`
+  },
+  {
+    id: "anime-list",
+    method: "GET",
+    path: "/api/anime-list",
+    desc: "Semua anime",
+    info: "Daftar semua anime dari halaman anime list.",
+    params: [],
+    responseType: `{ ok: true, data: LinkItem[] }`
+  },
+  {
+    id: "genres",
+    method: "GET",
+    path: "/api/genres",
+    desc: "Daftar genre",
+    info: "Mengambil semua genre yang tersedia.",
+    params: [],
+    responseType: `{ ok: true, data: LinkItem[] }`
+  },
+  {
+    id: "schedule",
+    method: "GET",
+    path: "/api/schedule",
+    desc: "Jadwal rilis",
+    info: "Jadwal rilis anime per hari.",
+    params: [],
+    responseType: `{ ok: true, data: ScheduleGroup[] }`
+  },
+  {
+    id: "anime-detail",
+    method: "GET",
+    path: "/api/anime/:slug",
+    desc: "Detail anime",
+    info: "Detail anime termasuk metadata, genres, synopsis, daftar episode, batch, dan complete download.",
+    params: [
+      { name: "slug", type: "path", required: true, desc: "Slug anime (cth: aho-girl-subtitle-indonesia)" }
+    ],
+    responseType: `{ ok: true, data: AnimeDetail }`
+  },
+  {
+    id: "episode-detail",
+    method: "GET",
+    path: "/api/episode/:slug",
+    desc: "Detail episode",
+    info: "Detail episode termasuk stream URL, mirror, download links, dan navigasi episode.",
+    params: [
+      { name: "slug", type: "path", required: true, desc: "Slug episode (cth: ahgr-episode-12-sub-indo)" }
+    ],
+    responseType: `{ ok: true, data: EpisodeDetail }`
+  },
+  {
+    id: "batch-detail",
+    method: "GET",
+    path: "/api/batch/:slug",
+    desc: "Detail batch download",
+    info: "Metadata dan link download batch.",
+    params: [
+      { name: "slug", type: "path", required: true, desc: "Slug batch (cth: ahgr-batch-sub-indo)" }
+    ],
+    responseType: `{ ok: true, data: BatchDetail }`
+  },
+  {
+    id: "complete-downloads",
+    method: "GET",
+    path: "/api/complete-downloads/:slug",
+    desc: "Complete downloads",
+    info: "Semua link download episode + batch dari halaman lengkap.",
+    params: [
+      { name: "slug", type: "path", required: true, desc: "Slug (cth: ahgr-sub-indo)" }
+    ],
+    responseType: `{ ok: true, data: CompleteDownloadsDetail }`
+  }
+];
+
+// Auto-detect base URL
+const baseUrlInput = document.getElementById("baseUrl");
+baseUrlInput.value = window.location.origin;
+
+// Build nav
+const navGrid = document.getElementById("navGrid");
+ENDPOINTS.forEach(ep => {
+  const a = document.createElement("a");
+  a.href = `#${ep.id}`;
+  a.textContent = ep.path;
+  navGrid.appendChild(a);
+});
+
+// Build endpoint cards
+const container = document.getElementById("endpoints");
+
+ENDPOINTS.forEach(ep => {
+  const card = document.createElement("div");
+  card.className = "endpoint";
+  card.id = ep.id;
+
+  const pathParams = ep.params.filter(p => p.type === "path");
+  const queryParams = ep.params.filter(p => p.type === "query");
+
+  card.innerHTML = `
+    <div class="endpoint-header" onclick="toggleEndpoint(this)">
+      <span class="method">${ep.method}</span>
+      <span class="endpoint-path">${ep.path}</span>
+      <span class="endpoint-desc">${ep.desc}</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <div class="info">${ep.info}</div>
+
+      ${ep.params.length ? `
+        <table class="params-table">
+          <thead><tr><th>Parameter</th><th>Lokasi</th><th>Deskripsi</th></tr></thead>
+          <tbody>
+            ${ep.params.map(p => `
+              <tr>
+                <td><code>${p.name}</code> ${p.required ? '<span class="required">wajib</span>' : '<span class="optional">opsional</span>'}</td>
+                <td>${p.type}</td>
+                <td>${p.desc}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : ""}
+
+      <div class="trial">
+        <h4>▸ Trial Request</h4>
+        ${pathParams.map(p => `
+          <div class="trial-row">
+            <label>${p.name}</label>
+            <input type="text" data-endpoint="${ep.id}" data-param="${p.name}" data-type="path" placeholder="${p.desc}">
+          </div>
+        `).join("")}
+        ${queryParams.map(p => `
+          <div class="trial-row">
+            <label>${p.name}</label>
+            <input type="text" data-endpoint="${ep.id}" data-param="${p.name}" data-type="query" placeholder="${p.desc}">
+          </div>
+        `).join("")}
+        <button class="btn-send" onclick="sendRequest('${ep.id}')">Send Request</button>
+      </div>
+
+      <div class="response" id="response-${ep.id}" style="display:none">
+        <div class="response-bar">
+          <span class="status-badge" id="status-${ep.id}"></span>
+          <span class="response-time" id="time-${ep.id}"></span>
+        </div>
+        <div class="response-body" id="body-${ep.id}"></div>
+      </div>
+
+      <div class="response-type">
+        <h4>Response Type</h4>
+        <div class="type-block">${escapeHtml(ep.responseType)}</div>
+      </div>
+    </div>
+  `;
+
+  container.appendChild(card);
+});
+
+function toggleEndpoint(header) {
+  header.parentElement.classList.toggle("open");
+}
+
+async function sendRequest(endpointId) {
+  const ep = ENDPOINTS.find(e => e.id === endpointId);
+  if (!ep) return;
+
+  const base = baseUrlInput.value.replace(/\/+$/, "");
+  let path = ep.path;
+
+  // Replace path params
+  const pathInputs = document.querySelectorAll(`input[data-endpoint="${endpointId}"][data-type="path"]`);
+  pathInputs.forEach(input => {
+    path = path.replace(`:${input.dataset.param}`, encodeURIComponent(input.value || input.placeholder.split("(cth: ")[1]?.replace(")", "") || "example"));
+  });
+
+  // Build query string
+  const queryInputs = document.querySelectorAll(`input[data-endpoint="${endpointId}"][data-type="query"]`);
+  const queryParts = [];
+  queryInputs.forEach(input => {
+    if (input.value.trim()) {
+      queryParts.push(`${input.dataset.param}=${encodeURIComponent(input.value.trim())}`);
+    }
+  });
+  if (queryParts.length) path += `?${queryParts.join("&")}`;
+
+  const url = `${base}${path}`;
+  const btn = document.querySelector(`#${endpointId} .btn-send`);
+  const responseDiv = document.getElementById(`response-${endpointId}`);
+  const statusBadge = document.getElementById(`status-${endpointId}`);
+  const timeSpan = document.getElementById(`time-${endpointId}`);
+  const bodyPre = document.getElementById(`body-${endpointId}`);
+
+  btn.disabled = true;
+  btn.textContent = "Loading...";
+  responseDiv.style.display = "block";
+  bodyPre.textContent = "Fetching...";
+  statusBadge.textContent = "...";
+  statusBadge.className = "status-badge";
+  timeSpan.textContent = "";
+
+  const start = performance.now();
+
+  try {
+    const res = await fetch(url);
+    const elapsed = Math.round(performance.now() - start);
+    const data = await res.json();
+
+    statusBadge.textContent = res.status;
+    statusBadge.className = `status-badge ${res.status < 400 ? "status-2xx" : res.status < 500 ? "status-4xx" : "status-5xx"}`;
+    timeSpan.textContent = `${elapsed}ms`;
+    bodyPre.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    const elapsed = Math.round(performance.now() - start);
+    statusBadge.textContent = "ERR";
+    statusBadge.className = "status-badge status-5xx";
+    timeSpan.textContent = `${elapsed}ms`;
+    bodyPre.textContent = `Error: ${err.message}\n\nURL: ${url}\n\nPastikan server berjalan dan Base URL benar.`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send Request";
+  }
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Handle enter key in inputs
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches(".trial-row input")) {
+    const endpointId = e.target.dataset.endpoint;
+    sendRequest(endpointId);
+  }
+});
+</script>
+
+</body>
+</html>

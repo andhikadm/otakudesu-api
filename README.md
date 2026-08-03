@@ -16,6 +16,8 @@ Read-only API wrapper untuk `https://otakudesu.blog/`. API ini mengambil data da
 - Detail batch download.
 - Complete downloads untuk semua episode dan batch.
 - In-memory cache, rate limiting, CORS headers, dan health check.
+- Deep health check untuk monitoring status scraper.
+- Halaman dokumentasi interaktif dengan trial API playground.
 
 ## Requirements
 
@@ -48,6 +50,8 @@ Default server berjalan di:
 ```text
 http://localhost:3000
 ```
+
+Buka `http://localhost:3000` di browser untuk melihat halaman dokumentasi interaktif dengan playground trial API.
 
 ## Environment Variables
 
@@ -107,18 +111,24 @@ Response error:
 
 ## Endpoints
 
-### Service Metadata
+### Service Metadata / Documentation
 
 ```http
 GET /
 ```
 
-Mengembalikan nama service, deskripsi, dan daftar endpoint.
+Menampilkan halaman dokumentasi interaktif dengan playground trial API. JSON metadata tersedia di `GET /api`.
+
+```http
+GET /api
+```
+
+Mengembalikan nama service, deskripsi, dan daftar endpoint dalam format JSON.
 
 Contoh:
 
 ```bash
-curl http://localhost:3000/
+curl http://localhost:3000/api
 ```
 
 ---
@@ -145,6 +155,51 @@ Response:
   "data": {
     "status": "up"
   }
+}
+```
+
+---
+
+### Deep Health
+
+```http
+GET /health/deep
+```
+
+Deep health check. Scrape homepage upstream, parse hasilnya, dan assess apakah parser masih berfungsi normal. Berguna untuk monitoring.
+
+Contoh:
+
+```bash
+curl http://localhost:3000/health/deep
+```
+
+Response (healthy):
+
+```json
+{
+  "ok": true,
+  "data": {
+    "status": "up",
+    "upstream": "reachable",
+    "parse": { "ok": true, "issues": [] },
+    "sample": { "ongoing_count": 12, "complete_count": 8 }
+  }
+}
+```
+
+Response (degraded, HTTP 503):
+
+```json
+{
+  "ok": false,
+  "data": {
+    "status": "degraded",
+    "upstream": "reachable",
+    "parse": { "ok": false, "issues": ["ongoing_anime empty"] },
+    "sample": { "ongoing_count": 0, "complete_count": 8 }
+  },
+  "error": "Upstream HTML parse degraded"
 }
 ```
 
@@ -633,6 +688,8 @@ npm run build
 ## Project Structure
 
 ```text
+public/
+  index.html          # dokumentasi interaktif + trial API playground
 src/
   app.ts
   config.ts
@@ -643,6 +700,7 @@ src/
     env.ts
     http.ts
     logger.ts
+    parseHealth.ts
     text.ts
     url.ts
   middleware/
@@ -658,9 +716,11 @@ src/
     list.ts
     search.ts
 tests/
+  fixtures/            # HTML fixture files untuk regression test
   cache.test.ts
   config.test.ts
   detail.test.ts
+  parseHealth.test.ts
   parsers.test.ts
   routes.test.ts
   url.test.ts

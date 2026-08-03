@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import * as http from "../src/lib/http.js";
 
+// Mock logger.warn to prevent expected logging during tests
+import { logger } from "../src/lib/logger.js";
+vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+vi.spyOn(logger, "error").mockImplementation(() => undefined);
+
 async function request(path: string, init?: RequestInit) {
   const app = createApp();
   const server = app.listen(0);
@@ -35,6 +40,47 @@ describe("routes", () => {
 
     expect(result.status).toBe(200);
     expect(result.body).toEqual({ ok: true, data: { status: "up" } });
+  });
+
+  it("returns deep health status when parsing is healthy", async () => {
+    const mockHtml = `<html><body>
+      <div class="block"><h2>On-going Anime</h2>
+      <div class="venz"><ul><li><a href="/anime/x/"><h2>X</h2></a></li></ul></div></div>
+      <div class="block"><h2>Complete Anime</h2>
+      <div class="venz"><ul><li><a href="/anime/y/"><h2>Y</h2></a></li></ul></div></div>
+    </body></html>`;
+    vi.spyOn(http, "fetchHtml").mockResolvedValue(mockHtml);
+
+    const result = await request("/health/deep");
+
+    expect(result.status).toBe(200);
+    expect(result.body.ok).toBe(true);
+    expect(result.body.data.status).toBe("up");
+    expect(result.body.data.upstream).toBe("reachable");
+    expect(result.body.data.parse.ok).toBe(true);
+    expect(result.body.data.sample.ongoing_count).toBeGreaterThanOrEqual(1);
+    expect(result.body.data.sample.complete_count).toBeGreaterThanOrEqual(1);
+  });
+
+  it("returns 503 deep health status when parsing is degraded", async () => {
+    vi.spyOn(http, "fetchHtml").mockResolvedValue("<html>empty</html>");
+
+    const result = await request("/health/deep");
+
+    expect(result.status).toBe(503);
+    expect(result.body).toEqual({
+      ok: false,
+      data: {
+        status: "degraded",
+        upstream: "reachable",
+        parse: {
+          ok: false,
+          issues: ["ongoing_anime empty", "complete_anime empty"],
+        },
+        sample: { ongoing_count: 0, complete_count: 0 },
+      },
+      error: "Upstream HTML parse degraded",
+    });
   });
 
   it("rejects invalid slug", async () => {
